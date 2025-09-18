@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic Tac Toe</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f3f3f3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      color: #333;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-gap: 5px;
+    }
+
+    .cell {
+      width: 100px;
+      height: 100px;
+      background-color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      cursor: pointer;
+      border: 2px solid #000;
+    }
+
+    .cell:hover {
+      background-color: #f0f0f0;
+    }
+
+    .status {
+      margin: 20px;
+      font-size: 1.2rem;
+    }
+
+    .controls {
+      margin: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Tic Tac Toe</h1>
+
+  <div class="controls">
+    <button onclick="startGame('human')">Player vs Player</button>
+    <button onclick="startGame('ai')">Player vs AI</button>
+    <button onclick="resetGame()">Reset</button>
+  </div>
+
+  <div class="status" id="status">Choose a game mode to start</div>
+
+  <div class="board" id="board">
+    <!-- 9 cells will be dynamically added -->
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+
+    let board = ["", "", "", "", "", "", "", "", ""];
+    let currentPlayer = "X";
+    let gameActive = false;
+    let gameMode = null;
+
+    const winConditions = [
+      [0,1,2], [3,4,5], [6,7,8], // Rows
+      [0,3,6], [1,4,7], [2,5,8], // Columns
+      [0,4,8], [2,4,6]           // Diagonals
+    ];
+
+    function startGame(mode) {
+      gameMode = mode;
+      board = ["", "", "", "", "", "", "", "", ""];
+      currentPlayer = "X";
+      gameActive = true;
+      statusEl.textContent = `Current Turn: ${currentPlayer}`;
+      renderBoard();
+    }
+
+    function resetGame() {
+      board = ["", "", "", "", "", "", "", "", ""];
+      gameActive = false;
+      statusEl.textContent = "Choose a game mode to start";
+      renderBoard();
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      board.forEach((cell, index) => {
+        const cellEl = document.createElement('div');
+        cellEl.classList.add('cell');
+        cellEl.textContent = cell;
+        cellEl.addEventListener('click', () => handleCellClick(index));
+        boardEl.appendChild(cellEl);
+      });
+    }
+
+    function handleCellClick(index) {
+      if (!gameActive || board[index] !== "") return;
+
+      board[index] = currentPlayer;
+      renderBoard();
+
+      if (checkWin(currentPlayer)) {
+        statusEl.textContent = `${currentPlayer} wins!`;
+        gameActive = false;
+        return;
+      }
+
+      if (board.every(cell => cell !== "")) {
+        statusEl.textContent = "It's a draw!";
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      statusEl.textContent = `Current Turn: ${currentPlayer}`;
+
+      if (gameMode === 'ai' && currentPlayer === "O") {
+        setTimeout(aiMove, 500); // slight delay for realism
+      }
+    }
+
+    function aiMove() {
+      // Simple AI: pick first empty cell (you can improve this logic)
+      const emptyCells = board.map((cell, i) => cell === "" ? i : null).filter(i => i !== null);
+      if (emptyCells.length === 0) return;
+
+      const aiIndex = findBestMove("O");
+      board[aiIndex] = "O";
+      renderBoard();
+
+      if (checkWin("O")) {
+        statusEl.textContent = `O (AI) wins!`;
+        gameActive = false;
+        return;
+      }
+
+      if (board.every(cell => cell !== "")) {
+        statusEl.textContent = "It's a draw!";
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = "X";
+      statusEl.textContent = `Current Turn: ${currentPlayer}`;
+    }
+
+    function checkWin(player) {
+      return winConditions.some(condition =>
+        condition.every(index => board[index] === player)
+      );
+    }
+
+    // Basic AI logic: Try to win or block
+    function findBestMove(player) {
+      const opponent = player === "X" ? "O" : "X";
+
+      // Try to win
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+          board[i] = player;
+          if (checkWin(player)) {
+            board[i] = "";
+            return i;
+          }
+          board[i] = "";
+        }
+      }
+
+      // Block opponent's win
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+          board[i] = opponent;
+          if (checkWin(opponent)) {
+            board[i] = "";
+            return i;
+          }
+          board[i] = "";
+        }
+      }
+
+      // Otherwise, pick center, corners, or random
+      const preferredMoves = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+      return preferredMoves.find(i => board[i] === "") || 0;
+    }
+
+    renderBoard(); // Initial render
+  </script>
+
+</body>
+</html>
